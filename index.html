@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        // 1. If the host environment defines window.fetch as a configurable getter-only property,
+        //    attach a safe setter so third-party browser extensions attempting `window.fetch = ...` do not throw.
+        try {
+          var d =
+            Object.getOwnPropertyDescriptor(window, 'fetch') ||
+            Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), 'fetch');
+          if (d && d.get && !d.set && d.configurable !== false && typeof window.fetch === 'function') {
+            var currentFetch = window.fetch.bind(window);
+            Object.defineProperty(window, 'fetch', {
+              get: function () {
+                return currentFetch;
+              },
+              set: function (next) {
+                if (typeof next === 'function') currentFetch = next;
+              },
+              enumerable: true,
+              configurable: true,
+            });
+          }
+        } catch (_) {}
+
+        // 2. Prevent crashes injected by third-party Chrome/browser extensions
+        //    (e.g. chrome-extension://.../libs/requests.js) from disrupting the app.
+        window.addEventListener(
+          'error',
+          function (event) {
+            var filename = (event && event.filename) || '';
+            var message = (event && event.message) || '';
+            var stack = (event && event.error && event.error.stack) || '';
+            var isExtension =
+              filename.indexOf('chrome-extension://') === 0 ||
+              filename.indexOf('moz-extension://') === 0 ||
+              filename.indexOf('safari-extension://') === 0 ||
+              stack.indexOf('chrome-extension://') !== -1;
+            if (isExtension && message.indexOf('Cannot set property fetch') !== -1) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>Office THNS52 — Trợ lý văn phòng, văn bản số & PhotoBooth</title>
+    <meta
+      name="description"
+      content="Trợ lý văn phòng, văn bản số, trợ lý cá nhân: xử lý PDF, scan tài liệu bằng camera, soạn văn bản mẫu, lập hoá đơn phiếu thu chi, nén đổi đuôi ảnh và PhotoBooth ảnh thẻ."
+    />
+    <meta property="og:title" content="Office THNS52 — Trợ lý văn phòng, văn bản số & PhotoBooth" />
+    <meta
+      property="og:description"
+      content="Bộ công cụ văn phòng số toàn diện trên trình duyệt: PDF Studio, Scan tài liệu, Văn bản mẫu, Hoá đơn & Phiếu thu chi, Xử lý ảnh và PhotoBooth ảnh thẻ."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#009E8F" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Office THNS52" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#F4FBFA] text-[#152B30] dark:bg-[#0A1619] dark:text-[#EBF7F5] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+:root {
+  --pb-primary: #009e8f;
+  --pb-secondary: #00c6ac;
+  --pb-bg: #f4fbfa;
+  --pb-surface: #ffffff;
+  --pb-surface-muted: #ebf5f3;
+  --pb-text: #152b30;
+  --pb-text-muted: #526c72;
+  --pb-border: #dae9e7;
+  --pb-error: #dc3545;
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --pb-primary: #00b5a3;
+  --pb-secondary: #22d7be;
+  --pb-bg: #0a1619;
+  --pb-surface: #112226;
+  --pb-surface-muted: #172d32;
+  --pb-text: #ebf7f5;
+  --pb-text-muted: #93b0b5;
+  --pb-border: #1f393e;
+  --pb-error: #f05a67;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.2rem, env(safe-area-inset-top));
+}
+
+/* Compact mobile-friendly range slider */
+input[type='range'].pb-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--pb-border);
+  outline: none;
+}
+
+input[type='range'].pb-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--pb-primary);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+input[type='range'].pb-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--pb-primary);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+/* Clean print sheet view */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

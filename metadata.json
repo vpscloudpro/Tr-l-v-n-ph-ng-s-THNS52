@@ -1,0 +1,10 @@
+{
+  "name": "Office THNS52",
+  "description": "Trợ lý văn phòng, văn bản số, trợ lý cá nhân",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
