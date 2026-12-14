@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -11,6 +11,8 @@ import {
   Image as ImageIcon,
   ImagePlus,
   MapPin,
+  Maximize2,
+  Minimize2,
   Minus,
   PaintBucket,
   Plus,
@@ -112,9 +114,25 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
   });
   const [focusedCell, setFocusedCell] = useState<{ row: number; col: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [rawPasteText, setRawPasteText] = useState<string>(() =>
     serializeGridToCsvPreview(grid)
   );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isFullscreen]);
 
   const importWorkbookRef = useRef<HTMLInputElement>(null);
   const appendRowsRef = useRef<HTMLInputElement>(null);
@@ -716,12 +734,23 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           </button>
         </section>
 
-        {/* Main Editable Multi-Sheet Excel Grid (First Above-the-Fold on Mobile) */}
-        <section className="order-1 min-w-0 space-y-2.5 rounded-xl border border-[#DCE7E6] bg-white p-2.5 sm:rounded-2xl sm:space-y-3 sm:p-4 lg:order-2 dark:border-[#1E353A] dark:bg-[#101F23]">
+        {/* Main Editable Multi-Sheet Excel Grid (First Above-the-Fold on Mobile; Single-Tree CSS Fullscreen) */}
+        <section
+          data-testid="spreadsheet-workspace"
+          data-fullscreen={isFullscreen ? 'true' : 'false'}
+          role={isFullscreen ? 'dialog' : undefined}
+          aria-modal={isFullscreen ? true : undefined}
+          aria-label={isFullscreen ? 'Xem và chỉnh sửa bảng tính Excel toàn màn hình' : undefined}
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-50 flex flex-col gap-2.5 overflow-hidden bg-white p-2.5 sm:gap-3 sm:p-4 dark:bg-[#101F23]'
+              : 'order-1 min-w-0 space-y-2.5 rounded-xl border border-[#DCE7E6] bg-white p-2.5 sm:rounded-2xl sm:space-y-3 sm:p-4 lg:order-2 dark:border-[#1E353A] dark:bg-[#101F23]'
+          }
+        >
           {/* Multi-Sheet Switcher Bar */}
           <div
             data-testid="spreadsheet-sheet-tabs"
-            className="flex items-center gap-1 overflow-x-auto border-b border-[#E6EFEF] pb-2 dark:border-[#1B3136]"
+            className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#E6EFEF] pb-2 dark:border-[#1B3136]"
           >
             {sheets.map((sheet) => {
               const isActive = sheet.id === activeSheet.id;
@@ -766,7 +795,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           </div>
 
           {/* Title + Row/Col + Export Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="truncate text-sm font-bold text-[#152B30] sm:text-base dark:text-[#EBF7F5]">
                 {title || 'Bảng tính Excel'}
@@ -877,11 +906,35 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
               >
                 <span>CSV</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((prev) => !prev)}
+                data-testid="spreadsheet-fullscreen-btn"
+                aria-label={isFullscreen ? 'Thu nhỏ bảng tính Excel' : 'Phóng to bảng tính Excel toàn màn hình'}
+                title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Phóng to xem & sửa toàn màn hình'}
+                className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] sm:px-2.5 sm:text-xs ${
+                  isFullscreen
+                    ? 'border-[#009E8F] bg-[#009E8F] text-white hover:bg-[#008679]'
+                    : 'border-[#DCE7E6] bg-white text-[#152B30] hover:bg-[#EBF5F3] dark:border-[#1E353A] dark:bg-[#0D1A1E] dark:text-[#EBF7F5] dark:hover:bg-[#172D32]'
+                }`}
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Thu nhỏ</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Toàn màn hình</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
           {/* Formula Bar (fx) + Selected Cell Formatting Controls */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#DCE7E6] bg-[#F6F9F9] p-1.5 sm:rounded-xl sm:gap-2 sm:p-2 dark:border-[#1E353A] dark:bg-[#0D1A1E]">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-lg border border-[#DCE7E6] bg-[#F6F9F9] p-1.5 sm:rounded-xl sm:gap-2 sm:p-2 dark:border-[#1E353A] dark:bg-[#0D1A1E]">
             <span
               data-testid="excel-active-cell-addr"
               className="inline-flex min-h-[28px] min-w-[38px] items-center justify-center rounded-md border border-[#DCE7E6] bg-white px-1.5 font-mono-num text-[11px] font-bold text-[#152B30] sm:min-h-[32px] sm:min-w-[44px] sm:rounded-lg sm:px-2 sm:text-xs dark:border-[#1E353A] dark:bg-[#101F23] dark:text-[#EBF7F5]"
@@ -1044,7 +1097,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           </div>
 
           {/* Search Filter */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <Search
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#526C72]"
               aria-hidden="true"
@@ -1060,7 +1113,11 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           </div>
 
           {/* Excel-like Grid with A/B/C Column Letters & 1/2/3 Row Numbers */}
-          <div className="overflow-x-auto rounded-xl border border-[#DCE7E6] dark:border-[#1E353A]">
+          <div
+            className={`rounded-xl border border-[#DCE7E6] dark:border-[#1E353A] ${
+              isFullscreen ? 'min-h-0 flex-1 overflow-auto' : 'overflow-x-auto'
+            }`}
+          >
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#DCE7E6] bg-[#EEF5F4] dark:border-[#1E353A] dark:bg-[#0E1E22]">
@@ -1203,7 +1260,9 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           {activeSheetImages.length > 0 && (
             <div
               data-testid="excel-sheet-images-panel"
-              className="space-y-2 rounded-xl border border-[#009E8F]/35 bg-[#F6FBF9] p-2.5 sm:p-3 dark:border-[#22D7BE]/30 dark:bg-[#0D1E22]"
+              className={`shrink-0 space-y-2 rounded-xl border border-[#009E8F]/35 bg-[#F6FBF9] p-2.5 sm:p-3 dark:border-[#22D7BE]/30 dark:bg-[#0D1E22] ${
+                isFullscreen ? 'max-h-[26vh] overflow-y-auto' : ''
+              }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#152B30] dark:text-[#EBF7F5]">

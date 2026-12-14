@@ -84,7 +84,8 @@ export const RichWordEditor: React.FC<RichWordEditorProps> = ({
   onConvertToNd30,
   onOpenTablesInExcel,
 }) => {
-  const editorRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const latestHtmlRef = useRef<string>('');
   const appendFileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const selectedImgRef = useRef<HTMLImageElement | null>(null);
@@ -149,14 +150,29 @@ export const RichWordEditor: React.FC<RichWordEditorProps> = ({
     clearActiveTableHighlight();
   };
 
+  const syncLatestHtmlFromDom = () => {
+    if (editorRef.current) {
+      latestHtmlRef.current = editorRef.current.innerHTML;
+    }
+  };
+
+  const attachEditorNode = (node: HTMLDivElement | null) => {
+    editorRef.current = node;
+    if (node && node.innerHTML === '') {
+      node.innerHTML = latestHtmlRef.current || richDocumentToHtml(doc);
+    }
+  };
+
   // Sync HTML into contentEditable ONLY when a new file/revision is loaded
   useEffect(() => {
     setExportFileName(doc.fileName.replace(/\.[^.]+$/, '') || doc.title || 'Van_ban');
     setActiveFont(doc.defaultFontFamily || 'Times New Roman');
     setActiveSizePt(doc.defaultFontSizePt || 14);
     clearAllSelectionHighlights();
+    const initialHtml = richDocumentToHtml(doc);
+    latestHtmlRef.current = initialHtml;
     if (editorRef.current) {
-      editorRef.current.innerHTML = richDocumentToHtml(doc);
+      editorRef.current.innerHTML = initialHtml;
     }
   }, [doc, docRevision]);
 
@@ -218,6 +234,7 @@ export const RichWordEditor: React.FC<RichWordEditorProps> = ({
     while (wrapper.firstChild) {
       el.appendChild(wrapper.firstChild);
     }
+    latestHtmlRef.current = el.innerHTML;
     el.focus();
     onStatus(message);
   };
@@ -776,11 +793,9 @@ export const RichWordEditor: React.FC<RichWordEditorProps> = ({
     ? `${doc.detectedFonts[0]} ${doc.detectedSizePt ?? doc.defaultFontSizePt}pt`
     : `${activeFont} ${activeSizePt}pt`;
 
-  return (
-    <div className="min-w-0 max-w-full space-y-2 sm:space-y-3">
-      {/* Compact Document Header + Export Bar */}
-      <div className="min-w-0 max-w-full space-y-2 overflow-hidden rounded-xl border border-[#DCE7E6] bg-white p-2 sm:rounded-2xl sm:space-y-2.5 sm:p-3.5 dark:border-[#1E353A] dark:bg-[#101F23]">
-        <div className="flex min-w-0 flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between lg:gap-2">
+  const editorToolbarSlot = (
+    <div className="min-w-0 max-w-full space-y-2 p-2 sm:space-y-2.5 sm:p-3">
+      <div className="flex min-w-0 flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between lg:gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div className="min-w-0 flex-1">
               <label htmlFor="rich-doc-filename" className="sr-only">
@@ -1314,21 +1329,29 @@ export const RichWordEditor: React.FC<RichWordEditorProps> = ({
             </button>
           </div>
         )}
-      </div>
+    </div>
+  );
 
-      {/* Direct WYSIWYG A4 Editing Canvas inside True-Size PaperPreviewViewport */}
+  return (
+    <div className="min-w-0 max-w-full">
+      {/* Direct WYSIWYG A4 Editing Canvas + Persistent Toolbar inside True-Size PaperPreviewViewport */}
       <PaperPreviewViewport
         paper={A4_PAPER_PX}
         showPageBreaks
         paperLabel={`Chạm trực tiếp vào trang A4 để sửa · ${activeFont} ${activeSizePt}pt`}
+        topSlot={editorToolbarSlot}
       >
         <div
-          ref={editorRef}
+          ref={attachEditorNode}
           contentEditable
           suppressContentEditableWarning
           spellCheck={false}
+          onInput={syncLatestHtmlFromDom}
           onClick={handleEditorClick}
-          onKeyUp={handleEditorKeyUp}
+          onKeyUp={(e) => {
+            syncLatestHtmlFromDom();
+            handleEditorKeyUp(e);
+          }}
           data-testid="rich-word-canvas"
           aria-label="Trang soạn thảo trực tiếp văn bản Word khổ A4"
           style={{
